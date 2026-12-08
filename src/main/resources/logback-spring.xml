@@ -9,7 +9,8 @@
     <!-- Cho phép ghi đè dung lượng file qua property (mặc định 10MB) - tiện để test -->
     <springProperty scope="local" name="MAX_FILE_SIZE" source="app.log.max-file-size" defaultValue="10MB"/>
 
-    <!-- Console dạng JSON: mỗi event log = 1 JSON object trên 1 dòng -->
+    <!-- Console dạng JSON: mỗi event log = 1 JSON object trên 1 dòng.
+         LogstashEncoder tự đưa mọi key trong MDC thành field JSON -> có sẵn field "traceId" (Bài 5) -->
     <appender name="CONSOLE_JSON" class="ch.qos.logback.core.ConsoleAppender">
         <encoder class="net.logstash.logback.encoder.LogstashEncoder">
             <!-- Field cố định gắn vào mọi dòng log, giúp filter trên Kibana -->
@@ -46,7 +47,12 @@
 
     <!-- Các profile khác (dev): console dạng text dễ đọc cho người, file vẫn JSON -->
     <springProfile name="!prod">
-        <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
+        <!-- Bài 5: console text có traceId lấy từ MDC (%X{traceId}) -->
+        <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+            <encoder>
+                <pattern>%d [%thread] %level [%X{traceId}] - %msg%n</pattern>
+            </encoder>
+        </appender>
         <root level="INFO">
             <appender-ref ref="CONSOLE"/>
             <appender-ref ref="FILE"/>
