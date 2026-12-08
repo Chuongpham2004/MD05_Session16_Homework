@@ -13,7 +13,6 @@
          LogstashEncoder tự đưa mọi key trong MDC thành field JSON -> có sẵn field "traceId" (Bài 5) -->
     <appender name="CONSOLE_JSON" class="ch.qos.logback.core.ConsoleAppender">
         <encoder class="net.logstash.logback.encoder.LogstashEncoder">
-            <!-- Field cố định gắn vào mọi dòng log, giúp filter trên Kibana -->
             <!-- Gắn vào MỌI dòng log -> filter trên Kibana: app_name:"order-service" AND env:"production" -->
             <customFields>{"app_name":"${SERVICE_NAME}","env":"${ENV}"}</customFields>
         </encoder>
@@ -37,11 +36,40 @@
         </rollingPolicy>
     </appender>
 
-    <!-- PROD: console in JSON (container/K8s thu log từ stdout) -->
+    <!-- Bài 6: ghi file BẤT ĐỒNG BỘ.
+         Thread xử lý API chỉ bỏ event vào hàng đợi (in-memory) rồi chạy tiếp;
+         1 worker thread nền ("AsyncAppender-Worker-ASYNC_FILE") lấy ra, encode JSON và ghi xuống FILE. -->
+    <appender name="ASYNC_FILE" class="ch.qos.logback.classic.AsyncAppender">
+        <!-- Sức chứa hàng đợi (số event). Mặc định 256 -->
+        <queueSize>512</queueSize>
+        <!-- Mặc định = queueSize/5: khi queue còn trống < 20% sẽ VỨT log TRACE/DEBUG/INFO.
+             Đặt 0 = không bao giờ vứt log nào -->
+        <discardingThreshold>0</discardingThreshold>
+        <!-- false (mặc định): queue đầy thì thread gọi log CHỜ, chấp nhận chậm chứ không mất log.
+             true: queue đầy thì bỏ log luôn để API không bao giờ bị chặn -->
+        <neverBlock>false</neverBlock>
+        <!-- Không lấy tên class/dòng code của nơi gọi log: lấy stack trace rất tốn CPU -->
+        <includeCallerData>false</includeCallerData>
+        <!-- Khi app tắt: chờ tối đa 5s để ghi nốt log còn trong queue -->
+        <maxFlushTime>5000</maxFlushTime>
+        <appender-ref ref="FILE"/>
+    </appender>
+
+    <!-- Console JSON ở prod cũng là IO (stdout -> Docker/K8s) nên bọc async tương tự -->
+    <appender name="ASYNC_CONSOLE_JSON" class="ch.qos.logback.classic.AsyncAppender">
+        <queueSize>512</queueSize>
+        <discardingThreshold>0</discardingThreshold>
+        <neverBlock>false</neverBlock>
+        <includeCallerData>false</includeCallerData>
+        <maxFlushTime>5000</maxFlushTime>
+        <appender-ref ref="CONSOLE_JSON"/>
+    </appender>
+
+    <!-- PROD: console in JSON (container/K8s thu log từ stdout). root trỏ vào ASYNC, không trỏ thẳng FILE -->
     <springProfile name="prod">
         <root level="INFO">
-            <appender-ref ref="CONSOLE_JSON"/>
-            <appender-ref ref="FILE"/>
+            <appender-ref ref="ASYNC_CONSOLE_JSON"/>
+            <appender-ref ref="ASYNC_FILE"/>
         </root>
     </springProfile>
 
@@ -55,7 +83,7 @@
         </appender>
         <root level="INFO">
             <appender-ref ref="CONSOLE"/>
-            <appender-ref ref="FILE"/>
+            <appender-ref ref="ASYNC_FILE"/>
         </root>
     </springProfile>
 </configuration>

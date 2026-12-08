@@ -6,6 +6,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
@@ -37,5 +38,19 @@ public class LogDemoController {
     @GetMapping("/users/{id}")
     public Map<String, String> findUser(@PathVariable Long id) {
         throw new ResourceNotFoundException("User " + id + " not found");
+    }
+
+    /**
+     * Bài 6: ghi nhiều dòng log trong 1 request và đo thời gian thread API bị giữ lại bởi việc ghi log.
+     * Dùng để so sánh ghi log đồng bộ (FILE) và bất đồng bộ (ASYNC_FILE).
+     */
+    @GetMapping("/burst")
+    public Map<String, Object> burst(@RequestParam(defaultValue = "100") int lines) {
+        long start = System.nanoTime();
+        for (int i = 1; i <= lines; i++) {
+            log.info("Burst log line {} of {}", i, lines, kv("line", i));
+        }
+        double loggingMs = (System.nanoTime() - start) / 1_000_000.0;
+        return Map.of("lines", lines, "logging_ms", loggingMs, "thread", Thread.currentThread().getName());
     }
 }
