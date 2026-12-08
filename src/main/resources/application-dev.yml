@@ -1,0 +1,4 @@
+# Môi trường DEV: log chi tiết để debug
+logging:
+  level:
+    root: DEBUG

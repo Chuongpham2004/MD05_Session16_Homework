@@ -1,0 +1,9 @@
+spring:
+  application:
+    name: MD05_Session16_Homework
+  profiles:
+    # Profile mặc định khi không truyền gì. Ghi đè bằng --spring.profiles.active=prod
+    active: dev
+
+# KHÔNG cấu hình logging.level ở đây nữa.
+# Mỗi môi trường tự khai báo trong application-dev.yml / application-prod.yml

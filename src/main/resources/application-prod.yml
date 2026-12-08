@@ -1,0 +1,6 @@
+# Môi trường PROD: chỉ log từ INFO trở lên, tránh tràn ổ cứng
+logging:
+  level:
+    root: INFO
+    com.example: INFO
+    org.example: INFO   # package thực tế của project này
