@@ -9,3 +9,8 @@ spring:
   main:
     # Tắt banner ASCII để stdout chỉ còn JSON thuần (dễ cho Filebeat/K8s parse)
     banner-mode: off
+
+app:
+  log:
+    # Giá trị field "env" trong log JSON
+    env: production

@@ -2,7 +2,9 @@
     <!-- Biến/converter mặc định của Spring Boot (console text chỉ include ở profile dev bên dưới) -->
     <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
 
-    <springProperty scope="local" name="APP_NAME" source="spring.application.name"/>
+    <!-- Bài 4: metadata business lấy từ application-*.yml, KHÔNG hardcode trong XML -->
+    <springProperty scope="local" name="SERVICE_NAME" source="app.log.service-name" defaultValue="unknown-service"/>
+    <springProperty scope="local" name="ENV" source="app.log.env" defaultValue="unknown"/>
     <!-- scope="local": chỉ dùng trong file này, không bị LogstashEncoder in ra JSON -->
     <!-- Cho phép ghi đè dung lượng file qua property (mặc định 10MB) - tiện để test -->
     <springProperty scope="local" name="MAX_FILE_SIZE" source="app.log.max-file-size" defaultValue="10MB"/>
@@ -11,7 +13,8 @@
     <appender name="CONSOLE_JSON" class="ch.qos.logback.core.ConsoleAppender">
         <encoder class="net.logstash.logback.encoder.LogstashEncoder">
             <!-- Field cố định gắn vào mọi dòng log, giúp filter trên Kibana -->
-            <customFields>{"app":"${APP_NAME}"}</customFields>
+            <!-- Gắn vào MỌI dòng log -> filter trên Kibana: app_name:"order-service" AND env:"production" -->
+            <customFields>{"app_name":"${SERVICE_NAME}","env":"${ENV}"}</customFields>
         </encoder>
     </appender>
 
@@ -19,7 +22,8 @@
     <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
         <file>logs/app.log</file>
         <encoder class="net.logstash.logback.encoder.LogstashEncoder">
-            <customFields>{"app":"${APP_NAME}"}</customFields>
+            <!-- Gắn vào MỌI dòng log -> filter trên Kibana: app_name:"order-service" AND env:"production" -->
+            <customFields>{"app_name":"${SERVICE_NAME}","env":"${ENV}"}</customFields>
         </encoder>
         <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
             <!-- %d = theo ngày, %i = số thứ tự khi vượt maxFileSize trong cùng 1 ngày -->

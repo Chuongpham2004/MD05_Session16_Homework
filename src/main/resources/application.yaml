@@ -5,5 +5,10 @@ spring:
     # Profile mặc định khi không truyền gì. Ghi đè bằng --spring.profiles.active=prod
     active: dev
 
+app:
+  log:
+    # Tên service gắn vào field "app_name" của mọi dòng log JSON
+    service-name: order-service
+
 # KHÔNG cấu hình logging.level ở đây nữa.
 # Mỗi môi trường tự khai báo trong application-dev.yml / application-prod.yml

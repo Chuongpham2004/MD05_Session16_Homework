@@ -2,3 +2,8 @@
 logging:
   level:
     root: DEBUG
+
+app:
+  log:
+    # Giá trị field "env" trong log JSON
+    env: development
