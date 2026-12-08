@@ -31,5 +31,11 @@ public class LogLevelDemoRunner implements CommandLineRunner {
         log.info(">>> INFO message");
         log.warn(">>> WARN message");
         log.error(">>> ERROR message");
+
+        // Bài 2: sinh nhiều log để quan sát file bị cuộn (rolling). Mặc định 0 = tắt.
+        int spamLines = env.getProperty("app.demo.spam-lines", Integer.class, 0);
+        for (int i = 1; i <= spamLines; i++) {
+            log.info("Spam log line #{} - dòng log mẫu để làm đầy file và kích hoạt rolling", i);
+        }
     }
 }

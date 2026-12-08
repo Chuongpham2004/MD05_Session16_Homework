@@ -1,0 +1,30 @@
+<configuration>
+    <!-- Dùng lại cấu hình console mặc định của Spring Boot (màu, format...) -->
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+    <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
+
+    <!-- Cho phép ghi đè dung lượng file qua property (mặc định 10MB) - tiện để test -->
+    <springProperty scope="context" name="MAX_FILE_SIZE" source="app.log.max-file-size" defaultValue="10MB"/>
+
+    <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <!-- File đang được ghi hiện tại -->
+        <file>logs/app.log</file>
+        <encoder>
+            <pattern>%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n</pattern>
+        </encoder>
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <!-- %d = theo ngày, %i = số thứ tự khi vượt maxFileSize trong cùng 1 ngày -->
+            <fileNamePattern>logs/app-%d{yyyy-MM-dd}.%i.log</fileNamePattern>
+            <maxFileSize>${MAX_FILE_SIZE}</maxFileSize>
+            <!-- Giữ log tối đa 30 ngày, cũ hơn sẽ tự xóa -->
+            <maxHistory>30</maxHistory>
+            <!-- Chặn tổng dung lượng toàn bộ log, phòng trường hợp 1 ngày sinh log đột biến -->
+            <totalSizeCap>3GB</totalSizeCap>
+        </rollingPolicy>
+    </appender>
+
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+        <appender-ref ref="FILE"/>
+    </root>
+</configuration>
