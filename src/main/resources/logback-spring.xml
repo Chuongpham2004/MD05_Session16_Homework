@@ -1,16 +1,25 @@
 <configuration>
-    <!-- Dùng lại cấu hình console mặc định của Spring Boot (màu, format...) -->
+    <!-- Biến/converter mặc định của Spring Boot (console text chỉ include ở profile dev bên dưới) -->
     <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
-    <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
 
+    <springProperty scope="local" name="APP_NAME" source="spring.application.name"/>
+    <!-- scope="local": chỉ dùng trong file này, không bị LogstashEncoder in ra JSON -->
     <!-- Cho phép ghi đè dung lượng file qua property (mặc định 10MB) - tiện để test -->
-    <springProperty scope="context" name="MAX_FILE_SIZE" source="app.log.max-file-size" defaultValue="10MB"/>
+    <springProperty scope="local" name="MAX_FILE_SIZE" source="app.log.max-file-size" defaultValue="10MB"/>
 
+    <!-- Console dạng JSON: mỗi event log = 1 JSON object trên 1 dòng -->
+    <appender name="CONSOLE_JSON" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+            <!-- Field cố định gắn vào mọi dòng log, giúp filter trên Kibana -->
+            <customFields>{"app":"${APP_NAME}"}</customFields>
+        </encoder>
+    </appender>
+
+    <!-- File: JSON + cuộn file theo dung lượng/ngày (Bài 2). Filebeat sẽ đọc file này -->
     <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
-        <!-- File đang được ghi hiện tại -->
         <file>logs/app.log</file>
-        <encoder>
-            <pattern>%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n</pattern>
+        <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+            <customFields>{"app":"${APP_NAME}"}</customFields>
         </encoder>
         <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
             <!-- %d = theo ngày, %i = số thứ tự khi vượt maxFileSize trong cùng 1 ngày -->
@@ -23,8 +32,20 @@
         </rollingPolicy>
     </appender>
 
-    <root level="INFO">
-        <appender-ref ref="CONSOLE"/>
-        <appender-ref ref="FILE"/>
-    </root>
+    <!-- PROD: console in JSON (container/K8s thu log từ stdout) -->
+    <springProfile name="prod">
+        <root level="INFO">
+            <appender-ref ref="CONSOLE_JSON"/>
+            <appender-ref ref="FILE"/>
+        </root>
+    </springProfile>
+
+    <!-- Các profile khác (dev): console dạng text dễ đọc cho người, file vẫn JSON -->
+    <springProfile name="!prod">
+        <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
+        <root level="INFO">
+            <appender-ref ref="CONSOLE"/>
+            <appender-ref ref="FILE"/>
+        </root>
+    </springProfile>
 </configuration>

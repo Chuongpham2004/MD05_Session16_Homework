@@ -4,3 +4,8 @@ logging:
     root: INFO
     com.example: INFO
     org.example: INFO   # package thực tế của project này
+
+spring:
+  main:
+    # Tắt banner ASCII để stdout chỉ còn JSON thuần (dễ cho Filebeat/K8s parse)
+    banner-mode: off
